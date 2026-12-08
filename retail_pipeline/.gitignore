@@ -1,0 +1,6 @@
+.env
+.venv/
+olist_platform/
+__pycache__/
+*.pyc
+data/raw/olist/*.csv
