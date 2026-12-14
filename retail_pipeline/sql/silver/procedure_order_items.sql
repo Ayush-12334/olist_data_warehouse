@@ -112,7 +112,7 @@ BEGIN
                 MIN(freight_value)                             AS min_freight,
                 MAX(freight_value)                             AS max_freight,
                 COUNT(*) FILTER (WHERE shipping_limit_date IS NULL
-                                    OR price IS NULL
+                                    OR price IS NULL 
                                     OR freight_value IS NULL)  AS null_values,
                 COUNT(*) FILTER (WHERE price <= 0)             AS non_positive_price,
                 COUNT(*) FILTER (WHERE freight_value < 0)      AS negative_freight,
