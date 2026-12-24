@@ -1,5 +1,6 @@
-SELECT * FROM bronze.customers
 
+SELECT * FROM bronze.customers
+CREATE EXTENSION IF NOT EXISTS unaccent;
 -- customer_id ---
 SELECT customer_id FROM bronze.customers;
 
@@ -217,5 +218,176 @@ ORDER BY code_count DESC;
 "niteroi"	"24230"	117
 "rio de janeiro"	"22775"	110
 "vila velha"	"29101"	101
+*/
+
+
+
+-- Not all lowercase
+SELECT COUNT(*) FROM bronze.customers
+WHERE customer_city <> LOWER(customer_city);
+
+
+-- Distinct counts: raw vs normalised (a gap means inconsistent spelling)
+SELECT
+    COUNT(DISTINCT customer_city)                  AS distinct_raw,
+    COUNT(DISTINCT LOWER(TRIM(customer_city)))     AS distinct_lower,
+    COUNT(DISTINCT UNACCENT(LOWER(TRIM(customer_city)))) AS distinct_unaccented
+FROM bronze.customers;
+
+/*
+4119	4119	4119
+*/
+
+-- Characters other than letters, spaces, apostrophes, hyphens
+SELECT customer_city, COUNT(*) FROM bronze.customers
+WHERE customer_city ~ '[^a-z '' -]'
+GROUP BY customer_city ORDER BY 2 DESC LIMIT 20;
+/*
+"quilometro 14 do mutum"	1
+*/
+
+-- Top cities by rows
+SELECT customer_city, COUNT(*) FROM bronze.customers
+GROUP BY customer_city ORDER BY 2 DESC LIMIT 10;
+/*
+"sao paulo"	15540
+"rio de janeiro"	6882
+"belo horizonte"	2773
+"brasilia"	2131
+"curitiba"	1521
+"campinas"	1444
+"porto alegre"	1379
+"salvador"	1245
+"guarulhos"	1189
+"sao bernardo do campo"	938
 
 */
+
+
+SELECT customer_zip_code_prefix, COUNT(DISTINCT customer_city) AS cities
+FROM bronze.customers
+GROUP BY 1 
+HAVING COUNT(DISTINCT customer_city) > 1
+ORDER BY cities DESC LIMIT 20;
+/*
+"45816"	3
+"06810"	2
+"06813"	2
+"06814"	2
+"06823"	2
+"06824"	2
+"06826"	2
+"06835"	2
+"13450"	2
+"13453"	2
+"13454"	2
+"13806"	2
+"13820"	2
+"13910"	2
+"15650"	2
+"15720"	2
+"23970"	2
+"28695"	2
+"36576"	2
+"37530"	2
+*/
+
+
+SELECT customer_zip_code_prefix, customer_city, COUNT(*)
+FROM bronze.customers
+WHERE customer_zip_code_prefix IN ('45816','06810','13450')
+-- ============================================================
+-- customer_city PROFILING (bronze.customers)
+-- ============================================================
+-- Result:
+--   NULL / empty / padded ........ ___ / ___ / ___
+--   Not lowercase ................ ___
+--   Distinct (raw/lower/unaccent)  4,119 / 4,119 / 4,119
+--     -> no case, space or accent variants
+--   Unexpected characters ........ 1 value: "quilometro 14 do mutum" (1 row)
+--     -> contains digits; review, not error
+--   Top cities: sao paulo 15,540 | rio de janeiro 6,882 |
+--     belo horizonte 2,773 | brasilia 2,131 | curitiba 1,521
+--   Repeat buyers: 17 orders (sao paulo), 9 orders (praia grande),
+--     each in a single city
+--
+-- Review item:
+--   Zip prefixes mapped to more than one city: ___ prefixes
+--   (e.g. 45816 -> 3 cities; many others -> 2). Spelling is clean,
+--   so likely genuine neighbouring municipalities (hypothesis,
+--   not confirmed from the data alone).
+--
+-- Decision:
+--   Keep raw values in Bronze. In Silver apply TRIM and LOWER
+--   (no effect expected). No city correction.
+--   Do not treat zip prefix as a key for city.
+--
+-- Status: Closed once the blanks are filled
+-- ============================================================GROUP BY 1,2 ORDER BY 1, 3 DESC;
+
+
+SELECT customer_state FROM bronze.customers
+
+SELECT DISTINCT(customer_state) FROM bronze.customers
+--- total is 27 
+SELECT
+    COUNT(*) FILTER (WHERE customer_state IS NULL)                  AS null_rows,
+    COUNT(*) FILTER (WHERE TRIM(customer_state) = '')               AS empty_rows,
+    COUNT(*) FILTER (WHERE TRIM(customer_state) <> customer_state)  AS padded_rows
+FROM bronze.customers;
+
+
+
+SELECT COUNT(*) FROM bronze.customers
+WHERE customer_state !~ '^[A-Z]{2}$';
+
+SELECT customer_state, COUNT(*) FROM bronze.customers
+WHERE customer_state NOT IN (
+ 'AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG',
+ 'PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO')
+GROUP BY 1;
+
+SELECT customer_state, COUNT(*) AS customers,
+       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS pct
+FROM bronze.customers
+GROUP BY 1 ORDER BY 2 DESC;
+
+/*
+"SP"	41746	41.98
+"RJ"	12852	12.92
+"MG"	11635	11.70
+"RS"	5466	5.50
+"PR"	5045	5.07
+"SC"	3637	3.66
+"BA"	3380	3.40
+"DF"	2140	2.15
+"ES"	2033	2.04
+"GO"	2020	2.03
+"PE"	1652	1.66
+"CE"	1336	1.34
+"PA"	975	0.98
+"MT"	907	0.91
+"MA"	747	0.75
+"MS"	715	0.72
+"PB"	536	0.54
+"PI"	495	0.50
+"RN"	485	0.49
+"AL"	413	0.42
+"SE"	350	0.35
+"TO"	280	0.28
+"RO"	253	0.25
+"AM"	148	0.15
+"AC"	81	0.08
+"AP"	68	0.07
+"RR"	46	0.05
+*/
+
+SELECT customer_city, COUNT(DISTINCT customer_state) AS states
+FROM bronze.customers
+GROUP BY 1 HAVING COUNT(DISTINCT customer_state) > 1
+ORDER BY 2 DESC;
+
+SELECT customer_zip_code_prefix, COUNT(DISTINCT customer_state)
+FROM bronze.customers
+GROUP BY 1 HAVING COUNT(DISTINCT customer_state) > 1;
+--result zero row  affected 
