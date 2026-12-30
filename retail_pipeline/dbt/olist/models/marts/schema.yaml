@@ -1,39 +1,36 @@
 version: 2
-
-
 models:
-    - name : dim_customer
-      columns:
-        - name: customer_unique_id
-          data_tests : [unique,not_null]
-    - name : dim_product
-      columns:
-        - name: product_id
-          data_tests : [unique,not_null] 
-    - name : dim_seller 
-      columns :
-        - name : seller_id
-          data_tests : [unique,not_null]  
-    - name : dim_date
-      columns : 
-        - name : date
-          data_tests : [unique,not_null]
-    - name : dim_payment_type
-      columns :
-        - name : payment_type
-          data_tests : [unique,not_null]
-    - name : fact_order_items
-      columns : 
-        - name : customer_unique_id
-          data_tests:
-            - relationships: 
-                arguments : {to: "ref('dim_customer')", field : customer_unique_id} 
-        - name : product_id
-          data_tests :
-            - relationships :
-                arguments : {to : "ref('dim_products')", field : product_id}
-        - name : seller_id
-          data_tests:
-            - relationships:
-                arguments  : {to : "ref('dim_seller')",field: seller_id}
-
+  - name: dim_customer
+    columns:
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+  - name: dim_products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+  - name: dim_seller
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+  - name: dim_date
+    columns:
+      - name: date
+        data_tests: [unique, not_null]
+  - name: dim_payment_type
+    columns:
+      - name: payment_type
+        data_tests: [unique, not_null]
+  - name: fact_order_items
+    columns:
+      - name: customer_unique_id
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_customer')", field: customer_unique_id}
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_products')", field: product_id}
+      - name: seller_id
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_seller')", field: seller_id}
