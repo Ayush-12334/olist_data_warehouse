@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: silver
+    schema: silver
+    tables:
+      - name: silver_orders
+      - name: silver_order_items
+      - name: silver_customers
+      - name: silver_products
+      - name: silver_product_category_translation
+      - name: silver_sellers
+      - name: silver_order_payments
+      - name: silver_order_reviews
+      - name: silver_geolocation_zip
+  - name: bronze
+    schema: bronze
+    tables:
+      - name: orders
+      - name: order_items
+      - name: customers
+      - name: products
+      - name: product_category_name_translation
+      - name: sellers
+      - name: order_payments
+      - name: order_reviews
+      - name: geolocation
